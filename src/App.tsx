@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import './App.css';
 
-// 1. Define the interface for the WebAssembly Module including ccall and both functions
+// 1. Define the interface for the WebAssembly Module including ccall and embind exports
 interface WasmModule {
   // ccall: (
   //   ident: string,
@@ -9,8 +9,13 @@ interface WasmModule {
   //   argTypes: string[],
   //   args: any[]
   // ) => any;
-  _sayHello?: () => void;
-  _sayHello2?: (name: string) => void;
+  // cwrap?: (
+  //   ident: string,
+  //   returnType: string | null,
+  //   argTypes: string[]
+  // ) => (...args: any[]) => any;
+  sayHello?: () => void;
+  sayHello2?: (name: string) => void;
 }
 
 // 2. Define the interface for the initialization function configuration
@@ -102,29 +107,34 @@ const App: React.FC = () => {
       return;
     }
 
+    // appendLog(
+    //   `Exports: sayHello=${typeof wasmModule.sayHello}, sayHello2=${typeof wasmModule.sayHello2}, ccall=${typeof wasmModule.ccall}, cwrap=${typeof wasmModule.cwrap}`
+    // );
+
     // Call function 1: sayHello (No parameters)
-    if (typeof wasmModule._sayHello === "function") {
-      appendLog("Calling _sayHello()...");
-      wasmModule._sayHello();
+    if (typeof wasmModule.sayHello === 'function') {
+      appendLog('Calling sayHello()...');
+      wasmModule.sayHello();
     }
 
-    // Call function 2: sayHello2 (With string parameter via ccall)
-    if (typeof wasmModule._sayHello2 === "function") {
-      appendLog(`Calling sayHello2() with parameter: "${inputName}"...`);
-      try {
-        // wasmModule.ccall(
-        //   'sayHello2',      // C++ function name (without underscore)
-        //   null,             // Return type (void -> null)
-        //   ['string'],       // Argument types
-        //   [inputName]       // Argument values
-        // );
-        appendLog(`Calling sayHello2("${inputName}")...`);
-        wasmModule._sayHello2(inputName);
-      } catch (e: any) {
-        appendLog("Error calling sayHello2: " + e.message);
+    // Call function 2: sayHello2 (Embind export, not _sayHello2)
+    try {
+      if (typeof wasmModule.sayHello2 === 'function') {
+        appendLog(`Calling sayHello2("${inputName}") via direct embind export...`);
+        wasmModule.sayHello2(inputName);
+        return;
       }
-    } else {
-      appendLog("Error: Exported function `_sayHello2` not found.");
+
+      // if (typeof wasmModule.cwrap === 'function') {
+      //   appendLog(`sayHello2 is not exposed directly, using cwrap("sayHello2")...`);
+      //   const sayHello2 = wasmModule.cwrap('sayHello2', null, ['string']);
+      //   sayHello2(inputName);
+      //   return;
+      // }
+
+      appendLog('Error: sayHello2 export was not found on the module.');
+    } catch (e: any) {
+      appendLog('Error calling sayHello2: ' + e.message);
     }
   };
 
