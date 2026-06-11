@@ -3,14 +3,14 @@ import './App.css';
 
 // 1. Define the interface for the WebAssembly Module including ccall and both functions
 interface WasmModule {
-  ccall: (
-    ident: string,
-    returnType: string | null,
-    argTypes: string[],
-    args: any[]
-  ) => any;
+  // ccall: (
+  //   ident: string,
+  //   returnType: string | null,
+  //   argTypes: string[],
+  //   args: any[]
+  // ) => any;
   _sayHello?: () => void;
-  _sayHello2?: () => void;
+  _sayHello2?: (name: string) => void;
 }
 
 // 2. Define the interface for the initialization function configuration
@@ -53,11 +53,11 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    setStatus("sample1.js를 불러오는 중...");
+    setStatus("sample_embind.js를 불러오는 중...");
 
     // Create a script element to dynamically load the sample1.js file from public/
     const script = document.createElement("script");
-    script.src = "/sample1.js";
+    script.src = "/sample_embind.js";
     script.async = true;
 
     script.onload = () => {
@@ -112,12 +112,14 @@ const App: React.FC = () => {
     if (typeof wasmModule._sayHello2 === "function") {
       appendLog(`Calling sayHello2() with parameter: "${inputName}"...`);
       try {
-        wasmModule.ccall(
-          'sayHello2',      // C++ function name (without underscore)
-          null,             // Return type (void -> null)
-          ['string'],       // Argument types
-          [inputName]       // Argument values
-        );
+        // wasmModule.ccall(
+        //   'sayHello2',      // C++ function name (without underscore)
+        //   null,             // Return type (void -> null)
+        //   ['string'],       // Argument types
+        //   [inputName]       // Argument values
+        // );
+        appendLog(`Calling sayHello2("${inputName}")...`);
+        wasmModule._sayHello2(inputName);
       } catch (e: any) {
         appendLog("Error calling sayHello2: " + e.message);
       }
@@ -130,7 +132,7 @@ const App: React.FC = () => {
     <div className="app">
       <h1>sample1m 테스트 (TypeScript - Updated)</h1>
       <p>
-        이 페이지는 Emscripten MODULARIZE 출력인 <code>sample1.js</code>를
+        이 페이지는 Emscripten MODULARIZE 출력인 <code>sample_embind.js</code>를
         불러와서 C++ export 함수 (sayHello, sayHello2)를 호출합니다.
       </p>
 
